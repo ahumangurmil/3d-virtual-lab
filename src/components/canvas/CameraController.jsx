@@ -1,13 +1,17 @@
-import { useRef, useEffect } from 'react';
+import { memo, useRef, useEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { useLab, CAMERA_PRESETS, WORKSTATIONS } from '../../context/LabContext';
+import { useSelectedApparatus } from '../../store/labStore';
 
-export function CameraController() {
+const CameraControllerContent = memo(function CameraControllerContent({
+  cameraPreset,
+  controlMode,
+}) {
   const controlsRef = useRef();
   const { camera } = useThree();
-  const { cameraPreset, selectedApparatus, controlMode } = useLab();
+  const selectedApparatus = useSelectedApparatus();
 
   // Target coordinates for smooth camera interpolation
   const desiredPos = useRef(new THREE.Vector3(0, 10.5, 14.5));
@@ -74,6 +78,17 @@ export function CameraController() {
         // Cancel automated transition if user manually moves the camera
         isTransitioning.current = false;
       }}
+    />
+  );
+});
+
+export function CameraController() {
+  const { cameraPreset, controlMode } = useLab();
+
+  return (
+    <CameraControllerContent
+      cameraPreset={cameraPreset}
+      controlMode={controlMode}
     />
   );
 }

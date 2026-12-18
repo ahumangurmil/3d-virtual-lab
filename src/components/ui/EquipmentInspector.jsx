@@ -1,31 +1,169 @@
+import { memo } from 'react';
 import { useLab } from '../../context/LabContext';
+import {
+  useHeldApparatus,
+  useIsApparatusHeld,
+  usePlacementState,
+  useSelectedApparatus,
+} from '../../store/labStore';
 
-export function EquipmentInspector() {
-  const {
-    selectedApparatus,
-    selectApparatus,
-    heldApparatusId,
-    heldApparatus,
-    placementState,
-    pickUpApparatus,
-    placeApparatus,
-    updateApparatusState,
-    adjustApparatusVolume,
-    pourLiquid,
-    addReagent,
-    measureApparatus,
-    heatApparatus,
-    setCameraPreset,
-    setControlMode,
-    titrationState,
-  } = useLab();
+const InspectorHeldPlacementControls = memo(function InspectorHeldPlacementControls({
+  placeApparatus,
+}) {
+  const placementState = usePlacementState();
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+      <button
+        type="button"
+        onClick={placeApparatus}
+        disabled={!placementState?.isValid}
+        className={`hud-action-btn ${placementState?.isValid ? 'success' : ''}`}
+        style={{ width: '100%' }}
+      >
+        <span>Place on Benchtop [F]</span>
+      </button>
+      <div
+        style={{
+          fontSize: '10px',
+          textAlign: 'center',
+          color: placementState?.isValid ? '#34d399' : '#fbbf24',
+          fontWeight: 500,
+        }}
+      >
+        {placementState?.isValid
+          ? `Ready to place on ${placementState.surfaceName}`
+          : placementState?.reason || 'Look at benchtop surface to place'}
+      </div>
+    </div>
+  );
+});
+
+const InspectorPickupSection = memo(function InspectorPickupSection({
+  apparatusId,
+  isPickable,
+  pickUpApparatus,
+  placeApparatus,
+}) {
+  const isHeld = useIsApparatusHeld(apparatusId);
+
+  return (
+    <div style={{ marginBottom: '14px' }}>
+      {isHeld ? (
+        <InspectorHeldPlacementControls placeApparatus={placeApparatus} />
+      ) : isPickable ? (
+        <button
+          type="button"
+          onClick={() => pickUpApparatus(apparatusId)}
+          className="hud-action-btn primary"
+          style={{ width: '100%' }}
+        >
+          <span>Pick Up Apparatus [F]</span>
+        </button>
+      ) : (
+        <div
+          style={{
+            padding: '6px 10px',
+            borderRadius: '6px',
+            backgroundColor: 'rgba(255, 255, 255, 0.05)',
+            border: '1px solid var(--hud-border)',
+            fontSize: '11px',
+            color: 'var(--hud-text-muted)',
+            textAlign: 'center',
+          }}
+        >
+          Fixed Station Apparatus
+        </div>
+      )}
+    </div>
+  );
+});
+
+const InspectorStatusBadge = memo(function InspectorStatusBadge({
+  apparatusId,
+  currentSurface,
+}) {
+  const isHeld = useIsApparatusHeld(apparatusId);
+
+  return (
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <span style={{ color: 'var(--hud-text-muted)' }}>Status:</span>
+      <span
+        style={{
+          padding: '1px 6px',
+          borderRadius: '4px',
+          fontSize: '10px',
+          fontWeight: 600,
+          backgroundColor: isHeld ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255, 255, 255, 0.08)',
+          color: isHeld ? '#38bdf8' : 'var(--hud-text-secondary)',
+        }}
+      >
+        {isHeld ? 'Held in Hands' : currentSurface || 'On Benchtop'}
+      </span>
+    </div>
+  );
+});
+
+const InspectorQuickPourButton = memo(function InspectorQuickPourButton({
+  selectedId,
+  pourLiquid,
+}) {
+  const heldApparatus = useHeldApparatus();
+
+  if (
+    !heldApparatus ||
+    heldApparatus.id === selectedId ||
+    (!heldApparatus.capacity && !heldApparatus.liquid)
+  ) {
+    return null;
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() =>
+        pourLiquid(
+          heldApparatus.id,
+          selectedId,
+          heldApparatus.type === 'indicator_bottle' ? 2 : 25
+        )
+      }
+      className="hud-action-btn"
+      style={{
+        width: '100%',
+        marginBottom: '6px',
+        borderColor: 'rgba(52, 211, 153, 0.4)',
+        color: '#6ee7b7',
+      }}
+    >
+      <span>
+        {heldApparatus.type === 'indicator_bottle'
+          ? `Add 3 Drops from ${heldApparatus.name}`
+          : `Pour 25 mL from ${heldApparatus.name}`}
+      </span>
+    </button>
+  );
+});
+
+const EquipmentInspectorContent = memo(function EquipmentInspectorContent({
+  isTitrationActive,
+  selectApparatus,
+  pickUpApparatus,
+  placeApparatus,
+  updateApparatusState,
+  adjustApparatusVolume,
+  pourLiquid,
+  addReagent,
+  measureApparatus,
+  heatApparatus,
+  setCameraPreset,
+  setControlMode,
+}) {
+  const selectedApparatus = useSelectedApparatus();
 
   if (!selectedApparatus) {
     return null;
   }
-
-  const isHeld = selectedApparatus.id === heldApparatusId;
-  const isTitrationActive = titrationState?.status === 'in_progress';
 
   return (
     <aside
@@ -101,56 +239,12 @@ export function EquipmentInspector() {
       </p>
 
       {/* Pickup / Placement Quick Action Button */}
-      <div style={{ marginBottom: '14px' }}>
-        {isHeld ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            <button
-              type="button"
-              onClick={placeApparatus}
-              disabled={!placementState?.isValid}
-              className={`hud-action-btn ${placementState?.isValid ? 'success' : ''}`}
-              style={{ width: '100%' }}
-            >
-              <span>Place on Benchtop [F]</span>
-            </button>
-            <div
-              style={{
-                fontSize: '10px',
-                textAlign: 'center',
-                color: placementState?.isValid ? '#34d399' : '#fbbf24',
-                fontWeight: 500,
-              }}
-            >
-              {placementState?.isValid
-                ? `Ready to place on ${placementState.surfaceName}`
-                : placementState?.reason || 'Look at benchtop surface to place'}
-            </div>
-          </div>
-        ) : selectedApparatus.isPickable ? (
-          <button
-            type="button"
-            onClick={() => pickUpApparatus(selectedApparatus.id)}
-            className="hud-action-btn primary"
-            style={{ width: '100%' }}
-          >
-            <span>Pick Up Apparatus [F]</span>
-          </button>
-        ) : (
-          <div
-            style={{
-              padding: '6px 10px',
-              borderRadius: '6px',
-              backgroundColor: 'rgba(255, 255, 255, 0.05)',
-              border: '1px solid var(--hud-border)',
-              fontSize: '11px',
-              color: 'var(--hud-text-muted)',
-              textAlign: 'center',
-            }}
-          >
-            Fixed Station Apparatus
-          </div>
-        )}
-      </div>
+      <InspectorPickupSection
+        apparatusId={selectedApparatus.id}
+        isPickable={selectedApparatus.isPickable}
+        pickUpApparatus={pickUpApparatus}
+        placeApparatus={placeApparatus}
+      />
 
       {/* Apparatus Specifications & State Grid */}
       <div
@@ -166,21 +260,10 @@ export function EquipmentInspector() {
           fontSize: '11px',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ color: 'var(--hud-text-muted)' }}>Status:</span>
-          <span
-            style={{
-              padding: '1px 6px',
-              borderRadius: '4px',
-              fontSize: '10px',
-              fontWeight: 600,
-              backgroundColor: isHeld ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255, 255, 255, 0.08)',
-              color: isHeld ? '#38bdf8' : 'var(--hud-text-secondary)',
-            }}
-          >
-            {isHeld ? 'Held in Hands' : selectedApparatus.currentSurface || 'On Benchtop'}
-          </span>
-        </div>
+        <InspectorStatusBadge
+          apparatusId={selectedApparatus.id}
+          currentSurface={selectedApparatus.currentSurface}
+        />
 
         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
           <span style={{ color: 'var(--hud-text-muted)' }}>Capacity:</span>
@@ -405,31 +488,10 @@ export function EquipmentInspector() {
           </div>
 
           {/* Quick Transfer Liquid if carrying another container */}
-          {heldApparatus && heldApparatus.id !== selectedApparatus.id && (heldApparatus.capacity || heldApparatus.liquid) && (
-            <button
-              type="button"
-              onClick={() =>
-                pourLiquid(
-                  heldApparatus.id,
-                  selectedApparatus.id,
-                  heldApparatus.type === 'indicator_bottle' ? 2 : 25
-                )
-              }
-              className="hud-action-btn"
-              style={{
-                width: '100%',
-                marginBottom: '6px',
-                borderColor: 'rgba(52, 211, 153, 0.4)',
-                color: '#6ee7b7',
-              }}
-            >
-              <span>
-                {heldApparatus.type === 'indicator_bottle'
-                  ? `Add 3 Drops from ${heldApparatus.name}`
-                  : `Pour 25 mL from ${heldApparatus.name}`}
-              </span>
-            </button>
-          )}
+          <InspectorQuickPourButton
+            selectedId={selectedApparatus.id}
+            pourLiquid={pourLiquid}
+          />
 
           {/* Reagents Grid */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '4px' }}>
@@ -508,5 +570,41 @@ export function EquipmentInspector() {
         <span>Focus Camera Closeup</span>
       </button>
     </aside>
+  );
+});
+
+export function EquipmentInspector() {
+  const {
+    selectApparatus,
+    pickUpApparatus,
+    placeApparatus,
+    updateApparatusState,
+    adjustApparatusVolume,
+    pourLiquid,
+    addReagent,
+    measureApparatus,
+    heatApparatus,
+    setCameraPreset,
+    setControlMode,
+    titrationState,
+  } = useLab();
+
+  const isTitrationActive = titrationState?.status === 'in_progress';
+
+  return (
+    <EquipmentInspectorContent
+      isTitrationActive={isTitrationActive}
+      selectApparatus={selectApparatus}
+      pickUpApparatus={pickUpApparatus}
+      placeApparatus={placeApparatus}
+      updateApparatusState={updateApparatusState}
+      adjustApparatusVolume={adjustApparatusVolume}
+      pourLiquid={pourLiquid}
+      addReagent={addReagent}
+      measureApparatus={measureApparatus}
+      heatApparatus={heatApparatus}
+      setCameraPreset={setCameraPreset}
+      setControlMode={setControlMode}
+    />
   );
 }

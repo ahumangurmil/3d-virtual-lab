@@ -1,18 +1,47 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { useLab } from '../../context/LabContext';
 import { EXPERIMENT_STATUS } from '../../experiments/experimentTypes';
+import { useHeldApparatus, useTargetApparatus } from '../../store/labStore';
 
-export function ExperimentPanel() {
-  const {
-    titrationState,
-    startTitration,
-    resetTitration,
-    executeTitrationStepAction,
-    setTitrationStudentReading,
-    heldApparatus,
-    targetApparatus,
-  } = useLab();
+const ExperimentHandsStatus = memo(function ExperimentHandsStatus() {
+  const heldApparatus = useHeldApparatus();
+  const targetApparatus = useTargetApparatus();
 
+  return (
+    <div
+      style={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        padding: '6px 10px',
+        backgroundColor: 'rgba(255, 255, 255, 0.04)',
+        borderRadius: '6px',
+        fontSize: '10px',
+        marginBottom: '10px',
+      }}
+    >
+      <div>
+        <span style={{ color: 'var(--hud-text-muted)' }}>Holding: </span>
+        <span style={{ color: heldApparatus ? '#38bdf8' : 'var(--hud-text-secondary)', fontWeight: 600 }}>
+          {heldApparatus ? heldApparatus.name : 'Hands Empty'}
+        </span>
+      </div>
+      <div>
+        <span style={{ color: 'var(--hud-text-muted)' }}>Target: </span>
+        <span style={{ color: targetApparatus ? '#a78bfa' : 'var(--hud-text-secondary)', fontWeight: 600 }}>
+          {targetApparatus ? targetApparatus.name : 'None'}
+        </span>
+      </div>
+    </div>
+  );
+});
+
+const ExperimentPanelContent = memo(function ExperimentPanelContent({
+  titrationState,
+  startTitration,
+  resetTitration,
+  executeTitrationStepAction,
+  setTitrationStudentReading,
+}) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [readingInput, setReadingInput] = useState('');
   const [demoAssistEnabled, setDemoAssistEnabled] = useState(false);
@@ -401,32 +430,7 @@ export function ExperimentPanel() {
             )}
 
             {/* Context Awareness: Hands / Target items */}
-            {!isCompleted && (
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  padding: '6px 10px',
-                  backgroundColor: 'rgba(255, 255, 255, 0.04)',
-                  borderRadius: '6px',
-                  fontSize: '10px',
-                  marginBottom: '10px',
-                }}
-              >
-                <div>
-                  <span style={{ color: 'var(--hud-text-muted)' }}>Holding: </span>
-                  <span style={{ color: heldApparatus ? '#38bdf8' : 'var(--hud-text-secondary)', fontWeight: 600 }}>
-                    {heldApparatus ? heldApparatus.name : 'Hands Empty'}
-                  </span>
-                </div>
-                <div>
-                  <span style={{ color: 'var(--hud-text-muted)' }}>Target: </span>
-                  <span style={{ color: targetApparatus ? '#a78bfa' : 'var(--hud-text-secondary)', fontWeight: 600 }}>
-                    {targetApparatus ? targetApparatus.name : 'None'}
-                  </span>
-                </div>
-              </div>
-            )}
+            {!isCompleted && <ExperimentHandsStatus />}
 
             {/* Feedback alert callout if present */}
             {lastFeedback?.message && (
@@ -557,5 +561,25 @@ export function ExperimentPanel() {
         )}
       </div>
     </div>
+  );
+});
+
+export function ExperimentPanel() {
+  const {
+    titrationState,
+    startTitration,
+    resetTitration,
+    executeTitrationStepAction,
+    setTitrationStudentReading,
+  } = useLab();
+
+  return (
+    <ExperimentPanelContent
+      titrationState={titrationState}
+      startTitration={startTitration}
+      resetTitration={resetTitration}
+      executeTitrationStepAction={executeTitrationStepAction}
+      setTitrationStudentReading={setTitrationStudentReading}
+    />
   );
 }

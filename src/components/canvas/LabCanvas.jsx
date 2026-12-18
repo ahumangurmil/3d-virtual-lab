@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
 import { LabRoom } from './LabRoom';
@@ -9,20 +10,68 @@ import { InteractiveApparatus } from '../../interaction/InteractiveApparatus';
 import { ApparatusModel } from '../apparatus/ApparatusModel';
 import { EquipmentInteractionManager } from '../../interaction/EquipmentInteractionManager';
 import { isApparatusPickable } from '../../interaction/interactionTypes';
+import {
+  useApparatusIds,
+  useApparatusById,
+  useIsApparatusSelected,
+  useIsApparatusHovered,
+  useIsApparatusTargeted,
+  useIsApparatusHeld,
+} from '../../store/labStore';
+
+const ApparatusSlot = memo(function ApparatusSlot({ id, onSelect, onHover }) {
+  const apparatus = useApparatusById(id);
+  const isSelected = useIsApparatusSelected(id);
+  const isHovered = useIsApparatusHovered(id);
+  const isTargeted = useIsApparatusTargeted(id);
+  const isHeld = useIsApparatusHeld(id);
+
+  if (!apparatus) return null;
+
+  return (
+    <InteractiveApparatus
+      apparatus={apparatus}
+      isTargeted={isTargeted}
+      isSelected={isSelected}
+      isHovered={isHovered}
+      isHeld={isHeld}
+      canPickUp={isApparatusPickable(apparatus)}
+      onSelect={onSelect}
+      onHover={onHover}
+    >
+      <ApparatusModel
+        apparatus={apparatus}
+        isSelected={isSelected}
+        isHovered={isHovered || isTargeted}
+      />
+    </InteractiveApparatus>
+  );
+});
+
+const ApparatusLayer = memo(function ApparatusLayer({ onSelect, onHover }) {
+  const apparatusIds = useApparatusIds();
+
+  return (
+    <group name="apparatus-layer">
+      {apparatusIds.map((id) => (
+        <ApparatusSlot
+          key={id}
+          id={id}
+          onSelect={onSelect}
+          onHover={onHover}
+        />
+      ))}
+    </group>
+  );
+});
 
 export function LabCanvas() {
   const {
     workstations,
     activeStationId,
-    apparatusList,
-    selectedId,
-    hoveredId,
-    heldApparatusId,
     heldApparatus,
-    targetApparatusId,
     selectApparatus,
     hoverApparatus,
-    pickUpApparatus,
     playerName,
     playerRole,
     controlMode,
@@ -162,28 +211,10 @@ export function LabCanvas() {
         </group>
 
         {/* ================= MODULAR 3D APPARATUS COLLECTION ================= */}
-        <group name="apparatus-layer">
-          {apparatusList.map((item) => (
-            <InteractiveApparatus
-              key={item.id}
-              apparatus={item}
-              isTargeted={targetApparatusId === item.id}
-              isSelected={selectedId === item.id}
-              isHovered={hoveredId === item.id}
-              isHeld={heldApparatusId === item.id}
-              canPickUp={isApparatusPickable(item)}
-              onSelect={selectApparatus}
-              onPickUp={pickUpApparatus}
-              onHover={hoverApparatus}
-            >
-              <ApparatusModel
-                apparatus={item}
-                isSelected={selectedId === item.id}
-                isHovered={hoveredId === item.id || targetApparatusId === item.id}
-              />
-            </InteractiveApparatus>
-          ))}
-        </group>
+        <ApparatusLayer
+          onSelect={selectApparatus}
+          onHover={hoverApparatus}
+        />
 
         {/* ================= EQUIPMENT INTERACTION & PLACEMENT MANAGER ================= */}
         <EquipmentInteractionManager />

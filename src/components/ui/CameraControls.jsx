@@ -1,18 +1,48 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { useLab } from '../../context/LabContext';
+import { useSelectedApparatus } from '../../store/labStore';
 
-export function CameraControls() {
-  const {
-    controlMode,
-    setControlMode,
-    povMode,
-    togglePovMode,
-    cameraPreset,
-    setCameraPreset,
-    selectedApparatus,
-    selectApparatus,
-  } = useLab();
+const FocusItemButton = memo(function FocusItemButton({
+  cameraPreset,
+  controlMode,
+  setControlMode,
+  setCameraPreset,
+}) {
+  const selectedApparatus = useSelectedApparatus();
 
+  if (!selectedApparatus) {
+    return null;
+  }
+
+  return (
+    <button
+      type="button"
+      className={`hud-nav-btn ${cameraPreset === 'closeup' && controlMode === 'overview' ? 'active' : ''}`}
+      onClick={() => {
+        setControlMode('overview');
+        setCameraPreset('closeup');
+      }}
+      style={{ padding: '4px 9px', fontSize: '11px', borderColor: 'rgba(56, 189, 248, 0.4)' }}
+      title="Focus camera closeup on selected item"
+    >
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" strokeWidth="2">
+        <circle cx="11" cy="11" r="8" />
+        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+      </svg>
+      <span style={{ color: '#38bdf8' }}>Focus Item</span>
+    </button>
+  );
+});
+
+const CameraControlsContent = memo(function CameraControlsContent({
+  controlMode,
+  setControlMode,
+  povMode,
+  togglePovMode,
+  cameraPreset,
+  setCameraPreset,
+  selectApparatus,
+}) {
   const [showKeyGuide, setShowKeyGuide] = useState(false);
 
   return (
@@ -97,24 +127,12 @@ export function CameraControls() {
         )}
 
         {/* Focus Item button if an apparatus is selected */}
-        {selectedApparatus && (
-          <button
-            type="button"
-            className={`hud-nav-btn ${cameraPreset === 'closeup' && controlMode === 'overview' ? 'active' : ''}`}
-            onClick={() => {
-              setControlMode('overview');
-              setCameraPreset('closeup');
-            }}
-            style={{ padding: '4px 9px', fontSize: '11px', borderColor: 'rgba(56, 189, 248, 0.4)' }}
-            title="Focus camera closeup on selected item"
-          >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" strokeWidth="2">
-              <circle cx="11" cy="11" r="8" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" />
-            </svg>
-            <span style={{ color: '#38bdf8' }}>Focus Item</span>
-          </button>
-        )}
+        <FocusItemButton
+          cameraPreset={cameraPreset}
+          controlMode={controlMode}
+          setControlMode={setControlMode}
+          setCameraPreset={setCameraPreset}
+        />
 
         <span style={{ width: '1px', height: '16px', backgroundColor: 'var(--hud-border)' }} />
 
@@ -253,5 +271,29 @@ export function CameraControls() {
         </div>
       )}
     </>
+  );
+});
+
+export function CameraControls() {
+  const {
+    controlMode,
+    setControlMode,
+    povMode,
+    togglePovMode,
+    cameraPreset,
+    setCameraPreset,
+    selectApparatus,
+  } = useLab();
+
+  return (
+    <CameraControlsContent
+      controlMode={controlMode}
+      setControlMode={setControlMode}
+      povMode={povMode}
+      togglePovMode={togglePovMode}
+      cameraPreset={cameraPreset}
+      setCameraPreset={setCameraPreset}
+      selectApparatus={selectApparatus}
+    />
   );
 }
